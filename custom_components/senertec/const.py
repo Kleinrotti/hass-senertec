@@ -11,7 +11,6 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_SCAN_INTERVAL, P
 DOMAIN = "senertec"
 DEFAULT_POLL_INTERVAL: Final = 10
 DEFAULT_WAIT_INTERVAL: Final = 5
-SENERTEC_COORDINATOR = "senertec_coordinator"
 # SENERTEC_SENSORS = "senertec_sensors"
 DEFAULT_LANG = "English"
 SELECTED_DEVICES = "selected_devices"

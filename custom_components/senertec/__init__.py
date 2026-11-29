@@ -6,26 +6,34 @@ import json
 import logging
 import os
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.core import HomeAssistant, ServiceCall
 
 from .const import (
     DOMAIN,
     PLATFORMS,
     PRODUCTGROUPS_OVERRIDE_FILENAME,
     PRODUCTGROUPSPATH,
-    SENERTEC_COORDINATOR,
+    SENERTEC_POLL_SERVICE,
 )
 from .SenertecCoordinator import SenertecCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
 
+type SenertecConfigEntry = ConfigEntry[SenertecCoordinator]
+
+
 async def async_setup(hass: HomeAssistant, config: dict):
     """Set up the Senertec integration."""
 
-    if DOMAIN not in hass.data:
-        hass.data[DOMAIN] = {}
+    async def request_update(call: ServiceCall) -> None:
+        """Request an update of all loaded Senertec config entries."""
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.state is ConfigEntryState.LOADED:
+                await entry.runtime_data.async_request_refresh()
+
+    hass.services.async_register(DOMAIN, SENERTEC_POLL_SERVICE, request_update)
     return True
 
 
@@ -62,7 +70,7 @@ async def _getProductGroups(hass: HomeAssistant):
     return supportedItems
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: SenertecConfigEntry) -> bool:
     """Set up Senertec energy systems integration from a config entry."""
     _LOGGER.debug("Setting up senertec component")
 
@@ -72,8 +80,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry,
         supportedItems,
     )
-    await senertec_coordinator.async_setup()
-    await senertec_coordinator.async_refresh()
-    hass.data[DOMAIN][SENERTEC_COORDINATOR] = senertec_coordinator
+    # Raises ConfigEntryNotReady if the first refresh fails, so Home Assistant
+    # retries the setup with backoff
+    await senertec_coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = senertec_coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: SenertecConfigEntry) -> bool:
+    """Unload a config entry."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
