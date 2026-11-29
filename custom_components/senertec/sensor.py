@@ -17,7 +17,7 @@ from homeassistant.util import slugify
 from senertec.client import canipError, canipValue, energyUnit
 
 from . import SenertecCoordinator
-from .const import DOMAIN, SENERTEC_COORDINATOR, SENERTEC_URL
+from .const import DOMAIN, SENERTEC_URL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities
 ):
-    coordinator = hass.data[DOMAIN][SENERTEC_COORDINATOR]
+    coordinator = config_entry.runtime_data
     if coordinator.data:
         for value in coordinator.data.values():
             device = value.get("device")

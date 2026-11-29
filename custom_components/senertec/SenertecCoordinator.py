@@ -4,12 +4,11 @@ import time
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_SCAN_INTERVAL
-from homeassistant.core import ServiceCall
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from senertec.client import canipValue, senertec
 from senertec.lang import lang
-from senertec.senertecerror import InvalidCredentialsError
+from senertec.senertecerror import InvalidCredentialsError, LoginServerError
 
 from .const import (
     CONF_LANG,
@@ -19,7 +18,6 @@ from .const import (
     DEFAULT_WAIT_INTERVAL,
     DOMAIN,
     SELECTED_DEVICES,
-    SENERTEC_POLL_SERVICE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,6 +31,7 @@ class SenertecCoordinator(DataUpdateCoordinator):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             # Name of the data. For logging purposes.
             name=DOMAIN,
             # Polling interval. Will only be polled if there are subscribers.
@@ -48,38 +47,47 @@ class SenertecCoordinator(DataUpdateCoordinator):
         self.wait = config_entry.options.get(CONF_WAIT_INTERVAL, DEFAULT_WAIT_INTERVAL)
         self.senertec_client.messagecallback = self._ws_callback
         self.supportedItems = supportedItems
+        # Data collected during the currently running fetch. The websocket
+        # callback writes into this dict; it only replaces self.data once the
+        # fetch succeeded, so a failed fetch keeps the last good data.
+        self._pending_data: dict | None = None
 
-    def _fetch(self):
+    def _fetch(self, data: dict):
         try:
             self.senertec_client.login(
                 self.config_entry.data.get(CONF_EMAIL),
                 self.config_entry.data.get(CONF_PASSWORD),
             )
-        except InvalidCredentialsError:
-            raise ConfigEntryAuthFailed("Credentials seem to be expired or invalid")
-        init = self.senertec_client.init()
-        if not init:
-            _LOGGER.error("Init failed")
-            return
+        except InvalidCredentialsError as ex:
+            raise ConfigEntryAuthFailed(
+                "Credentials seem to be expired or invalid"
+            ) from ex
+        except LoginServerError as ex:
+            raise UpdateFailed(f"Login failed: {ex}") from ex
+        if not self.senertec_client.init():
+            raise UpdateFailed("Init failed")
         units = self.senertec_client.getUnits()
         selected_devices = self.config_entry.data.get(SELECTED_DEVICES)
         if len(units) == 0:
-            _LOGGER.error("No devices were found")
-            return
+            raise UpdateFailed("No devices were found")
+        connected = 0
         for unit in units:
             if unit.serial not in selected_devices:
                 continue
-            self.data[unit.serial] = {}
-            self.data[unit.serial]["sensors"] = {}
-            self.data[unit.serial]["device"] = unit
+            data[unit.serial] = {}
+            data[unit.serial]["sensors"] = {}
+            data[unit.serial]["device"] = unit
             if not self.senertec_client.connectUnit(unit.serial):
                 _LOGGER.error("Connection to device: %s failed", unit.model)
                 continue
             _LOGGER.info("Connection to device: %s successful", unit.model)
+            connected += 1
             errors = self.senertec_client.getErrors()
-            self.data[unit.serial]["errors"] = errors
+            data[unit.serial]["errors"] = errors
             self._request_sensors()
             self.senertec_client.disconnectUnit()
+        if connected == 0:
+            raise UpdateFailed("Could not connect to any selected device")
 
     def _request_sensors(self):
         _LOGGER.debug("Requesting Senertec heating unit sensors...")
@@ -90,23 +98,21 @@ class SenertecCoordinator(DataUpdateCoordinator):
         except KeyError as ex:
             _LOGGER.error("Please check your productGroups.json. An entry for your heating unit model is missing. %s", ex)
 
-    async def async_setup(self) -> None:
-        """Set up senertec."""
-
-        async def request_update(call: ServiceCall) -> None:
-            """Request update."""
-            await self.async_request_refresh()
-
-        self.hass.services.async_register(DOMAIN, SENERTEC_POLL_SERVICE, request_update)
-
     async def _async_update_data(self):
         """Update senertec data."""
         _LOGGER.debug("Starting sensor data update")
-        self.data = {}
-        await self.hass.async_add_executor_job(self._fetch)
-        await self._stop()
+        data: dict = {}
+        self._pending_data = data
+        try:
+            await self.hass.async_add_executor_job(self._fetch, data)
+        finally:
+            self._pending_data = None
+            try:
+                await self._stop()
+            except Exception as ex:  # noqa: BLE001 - logout must not mask the real error
+                _LOGGER.debug("Logout failed: %s", ex)
         _LOGGER.debug("Finished sensor data update")
-        return self.data
+        return data
 
     async def _stop(self):
         _LOGGER.debug("Stopping Senertec energy system connection")
@@ -114,5 +120,9 @@ class SenertecCoordinator(DataUpdateCoordinator):
 
     def _ws_callback(self, value: canipValue):
         _LOGGER.debug("Received Sensor: %s, Value %s, Unit: %s", value.sourceDatapoint, value.dataValue, value.dataUnit)
+        data = self._pending_data
+        if data is None or value.deviceSerial not in data:
+            _LOGGER.debug("Ignoring sensor value received outside of a running fetch")
+            return
         # append the received value to the correct device
-        self.data[value.deviceSerial]["sensors"][value.sourceDatapoint] = value
+        data[value.deviceSerial]["sensors"][value.sourceDatapoint] = value
