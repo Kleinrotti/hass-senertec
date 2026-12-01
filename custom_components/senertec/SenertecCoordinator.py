@@ -89,13 +89,20 @@ class SenertecCoordinator(DataUpdateCoordinator):
                 continue
             _LOGGER.info("Connection to device: %s successful", unit.model)
             connected += 1
-            errors = self.senertec_client.getErrors()
-            data[unit.serial]["errors"] = errors
-            if dump:
-                self._request_all_sensors(wait)
-            else:
-                self._request_sensors()
-            self.senertec_client.disconnectUnit()
+            try:
+                errors = self.senertec_client.getErrors()
+                data[unit.serial]["errors"] = errors
+                if dump:
+                    self._request_all_sensors(wait)
+                else:
+                    self._request_sensors()
+            finally:
+                try:
+                    self.senertec_client.disconnectUnit()
+                except Exception as ex:  # noqa: BLE001 - disconnect must not mask the real error
+                    _LOGGER.debug(
+                        "Disconnecting from device %s failed: %s", unit.model, ex
+                    )
         if connected == 0:
             raise UpdateFailed("Could not connect to any selected device")
 
