@@ -1,3 +1,17 @@
 senertec:
   name: Senertec
   description: Immediately execute a poll to senertec.
+dump_datapoints:
+  name: Dump all datapoints
+  description: Request every available datapoint of the selected devices and return them as response. Useful to find datapoints for productGroups.json.
+  fields:
+    wait:
+      name: Wait time
+      description: Seconds to wait for websocket data. Requesting all datapoints takes longer than a normal poll. Defaults to 60 seconds.
+      default: 60
+      example: 60
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: s

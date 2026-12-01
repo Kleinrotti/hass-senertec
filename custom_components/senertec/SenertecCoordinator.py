@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 import logging
 import time
@@ -51,8 +52,14 @@ class SenertecCoordinator(DataUpdateCoordinator):
         # callback writes into this dict; it only replaces self.data once the
         # fetch succeeded, so a failed fetch keeps the last good data.
         self._pending_data: dict | None = None
+        # True while a full datapoint dump is running: the websocket callback
+        # then collects every received value in a list instead of a dict
+        self._dump_mode = False
+        # Serializes regular updates and dumps, both share the client and the
+        # websocket callback
+        self._lock = asyncio.Lock()
 
-    def _fetch(self, data: dict):
+    def _fetch(self, data: dict, wait: int | None = None, dump=False):
         try:
             self.senertec_client.login(
                 self.config_entry.data.get(CONF_EMAIL),
@@ -75,7 +82,7 @@ class SenertecCoordinator(DataUpdateCoordinator):
             if unit.serial not in selected_devices:
                 continue
             data[unit.serial] = {}
-            data[unit.serial]["sensors"] = {}
+            data[unit.serial]["sensors"] = [] if dump else {}
             data[unit.serial]["device"] = unit
             if not self.senertec_client.connectUnit(unit.serial):
                 _LOGGER.error("Connection to device: %s failed", unit.model)
@@ -84,7 +91,10 @@ class SenertecCoordinator(DataUpdateCoordinator):
             connected += 1
             errors = self.senertec_client.getErrors()
             data[unit.serial]["errors"] = errors
-            self._request_sensors()
+            if dump:
+                self._request_all_sensors(wait)
+            else:
+                self._request_sensors()
             self.senertec_client.disconnectUnit()
         if connected == 0:
             raise UpdateFailed("Could not connect to any selected device")
@@ -98,21 +108,62 @@ class SenertecCoordinator(DataUpdateCoordinator):
         except KeyError as ex:
             _LOGGER.error("Please check your productGroups.json. An entry for your heating unit model is missing. %s", ex)
 
+    def _request_all_sensors(self, wait: int | None):
+        _LOGGER.debug("Requesting all available Senertec datapoints...")
+        count = self.senertec_client.request(None)
+        _LOGGER.debug("Requested %s datapoints", count)
+        # wait for websocket to receive data
+        time.sleep(wait if wait is not None else self.wait)
+
+    async def _run_fetch(self, dump=False, wait: int | None = None) -> dict:
+        data: dict = {}
+        async with self._lock:
+            self._pending_data = data
+            self._dump_mode = dump
+            try:
+                await self.hass.async_add_executor_job(
+                    self._fetch, data, wait, dump
+                )
+            finally:
+                self._pending_data = None
+                self._dump_mode = False
+                try:
+                    await self._stop()
+                except Exception as ex:  # noqa: BLE001 - logout must not mask the real error
+                    _LOGGER.debug("Logout failed: %s", ex)
+        return data
+
     async def _async_update_data(self):
         """Update senertec data."""
         _LOGGER.debug("Starting sensor data update")
-        data: dict = {}
-        self._pending_data = data
-        try:
-            await self.hass.async_add_executor_job(self._fetch, data)
-        finally:
-            self._pending_data = None
-            try:
-                await self._stop()
-            except Exception as ex:  # noqa: BLE001 - logout must not mask the real error
-                _LOGGER.debug("Logout failed: %s", ex)
+        data = await self._run_fetch()
         _LOGGER.debug("Finished sensor data update")
         return data
+
+    async def async_dump_all_datapoints(self, wait: int | None = None) -> dict:
+        """Request every available datapoint of the selected devices.
+
+        Does not touch the coordinator data, the result is only returned.
+        """
+        data = await self._run_fetch(dump=True, wait=wait)
+        result: dict = {}
+        for serial, device in data.items():
+            unit = device["device"]
+            result[serial] = {
+                "model": unit.model,
+                "product_group": getattr(unit, "productGroup", None),
+                "datapoints": [
+                    {
+                        "datapoint": v.sourceDatapoint,
+                        "name": v.friendlyDataName,
+                        "board": v.boardName,
+                        "value": v.dataValue,
+                        "unit": v.dataUnit,
+                    }
+                    for v in device["sensors"]
+                ],
+            }
+        return result
 
     async def _stop(self):
         _LOGGER.debug("Stopping Senertec energy system connection")
@@ -125,4 +176,7 @@ class SenertecCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Ignoring sensor value received outside of a running fetch")
             return
         # append the received value to the correct device
-        data[value.deviceSerial]["sensors"][value.sourceDatapoint] = value
+        if self._dump_mode:
+            data[value.deviceSerial]["sensors"].append(value)
+        else:
+            data[value.deviceSerial]["sensors"][value.sourceDatapoint] = value

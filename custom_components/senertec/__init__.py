@@ -7,13 +7,21 @@ import logging
 import os
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+import voluptuous as vol
 
 from .const import (
+    DEFAULT_DUMP_WAIT_INTERVAL,
     DOMAIN,
     PLATFORMS,
     PRODUCTGROUPS_OVERRIDE_FILENAME,
     PRODUCTGROUPSPATH,
+    SENERTEC_DUMP_SERVICE,
     SENERTEC_POLL_SERVICE,
 )
 from .SenertecCoordinator import SenertecCoordinator
@@ -34,6 +42,31 @@ async def async_setup(hass: HomeAssistant, config: dict):
                 await entry.runtime_data.async_request_refresh()
 
     hass.services.async_register(DOMAIN, SENERTEC_POLL_SERVICE, request_update)
+
+    async def dump_datapoints(call: ServiceCall) -> ServiceResponse:
+        """Request all available datapoints of all selected devices and return them."""
+        wait = call.data["wait"]
+        devices: dict = {}
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.state is ConfigEntryState.LOADED:
+                devices.update(
+                    await entry.runtime_data.async_dump_all_datapoints(wait)
+                )
+        return {"devices": devices}
+
+    hass.services.async_register(
+        DOMAIN,
+        SENERTEC_DUMP_SERVICE,
+        dump_datapoints,
+        schema=vol.Schema(
+            {
+                vol.Optional("wait", default=DEFAULT_DUMP_WAIT_INTERVAL): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=300)
+                )
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
     return True
 
 
