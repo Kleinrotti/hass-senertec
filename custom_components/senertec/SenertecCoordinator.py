@@ -19,6 +19,8 @@ from .const import (
     DEFAULT_WAIT_INTERVAL,
     DOMAIN,
     SELECTED_DEVICES,
+    CONNECT_ATTEMPTS,
+    CONNECT_RETRY_DELAY
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,8 +86,12 @@ class SenertecCoordinator(DataUpdateCoordinator):
             data[unit.serial] = {}
             data[unit.serial]["sensors"] = [] if dump else {}
             data[unit.serial]["device"] = unit
-            if not self.senertec_client.connectUnit(unit.serial):
-                _LOGGER.error("Connection to device: %s failed", unit.model)
+            if not self._connect_unit(unit):
+                _LOGGER.error(
+                    "Connection to device: %s failed after %s attempts",
+                    unit.model,
+                    CONNECT_ATTEMPTS,
+                )
                 continue
             _LOGGER.info("Connection to device: %s successful", unit.model)
             connected += 1
@@ -105,6 +111,26 @@ class SenertecCoordinator(DataUpdateCoordinator):
                     )
         if connected == 0:
             raise UpdateFailed("Could not connect to any selected device")
+
+    def _connect_unit(self, unit) -> bool:
+        """Connect to a unit, retrying on transient failures.
+
+        The Senertec portal sometimes answers with exception.notconnected
+        when the unit's gateway is briefly unreachable.
+        """
+        for attempt in range(1, CONNECT_ATTEMPTS + 1):
+            if self.senertec_client.connectUnit(unit.serial):
+                return True
+            if attempt < CONNECT_ATTEMPTS:
+                _LOGGER.warning(
+                    "Connection to device: %s failed (attempt %s/%s), retrying in %s s",
+                    unit.model,
+                    attempt,
+                    CONNECT_ATTEMPTS,
+                    CONNECT_RETRY_DELAY,
+                )
+                time.sleep(CONNECT_RETRY_DELAY)
+        return False
 
     def _request_sensors(self):
         _LOGGER.debug("Requesting Senertec heating unit sensors...")

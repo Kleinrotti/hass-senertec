@@ -11,7 +11,6 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_SCAN_INTERVAL, P
 DOMAIN = "senertec"
 DEFAULT_POLL_INTERVAL: Final = 10
 DEFAULT_WAIT_INTERVAL: Final = 5
-# SENERTEC_SENSORS = "senertec_sensors"
 DEFAULT_LANG = "English"
 SELECTED_DEVICES = "selected_devices"
 DEVICES = "devices"
@@ -22,10 +21,13 @@ PLATFORMS: Final = [Platform.SENSOR]
 SENERTEC_POLL_SERVICE: Final = "senertec"
 SENERTEC_DUMP_SERVICE: Final = "dump_datapoints"
 DEFAULT_DUMP_WAIT_INTERVAL: Final = 60
-# DEFAULT_NAME = "Senertec"
 SENERTEC_URL = "https://dachsconnect.senertec.com"
 PRODUCTGROUPSPATH = Path(Path(__file__).parent.resolve(), "productGroups.json")
 PRODUCTGROUPS_OVERRIDE_FILENAME = "productGroups.override.json"
+# Number of attempts to connect to a unit before giving up
+CONNECT_ATTEMPTS = 3
+# Seconds to wait between connection attempts
+CONNECT_RETRY_DELAY = 5
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
