@@ -28,37 +28,16 @@ Only Dachsportal2 ready devices!
 ## Installation
 
 Requires Home Assistant 2025.10.0 or newer.
+
 You need an account for Senertec Dachsconnect Gen2.
 
-### Installation through HACS (recommended)
+### Installation
 
-If you have not yet installed HACS, go get it at https://hacs.xyz/ and walk through the installation and configuration.
+- Open the Marketplace in HA and search for `Senertec Energy System`
+- Install the integration
+- Restart Home Assistant!
+- Configure the new integration through *Configuration -> Integrations* in HA (see below).
 
-Then find the Senertec energy system integration in HACS and install it.
-
-Restart Home Assistant!
-
-Configure the new integration through *Configuration -> Integrations* in HA (see below).
-
-### Manual installation
-
-Copy the sub-path `/custom_components/senertec` of this repo into the path
-`/config/custom_components/senertec` of your HA installation.
-
-Alternatively use the following commands within an SSH shell into your HA system.
-Do NOT try to execute these commands directly your PC on a mounted HA file system. The resulting symlink would be broken for the HA file system.
-
-```bash
-
-cd /config
-git clone https://github.com/Kleinrotti/hass-senertec.git
-
-# if folder custom_components does not yet exist:
-mkdir custom_components
-
-cd custom_components
-ln -s ../hass-senertec/custom_components/senertec
-```
 
 ## Updating
 
@@ -68,7 +47,7 @@ ln -s ../hass-senertec/custom_components/senertec
 
 ### Home Assistant
 
-Setup under Integrations in Home Assistant, search for "Senertec energy system". You need to enter e-mail and password of your Senertec Dachsconnect account.
+Setup under Integrations in Home Assistant, search for "Senertec energy system". You need to enter e-mail and password of your Senertec Dachsconnect2 account.
 
 After setting up the integration, you can adjust some options on the
 integration panel for it.
@@ -93,8 +72,12 @@ How that file works is described [here](https://github.com/Kleinrotti/py-senerte
 The shipped `productGroups.json` inside the integration folder gets replaced on every update, so don't edit it directly.
 Instead, create a new folder called `senertec` in `/config` and there create a `productGroups.override.json` file. It uses the same format as `productGroups.json`.
 
-Any product group key you define there replaces the corresponding entry from the shipped file entirely; groups you don't mention are left untouched. This file survives integration updates and reinstalls. Restart Home Assistant after changing it.
+Any product group key you define there replaces the corresponding entry from the shipped file entirely; groups you don't mention are left untouched. This file survives integration updates and reinstalls. Reload the integration or restart Home Assistant after changing it.
 If you don't know the product group key of your device, you get it when you setup the integration in the device selection list after login. The displayed `Type` is the group/key for the json file.
+
+### Dump all available datapoints
+
+If you want to get an output of all theoretical available datapoints, you can go to `Settings -> Tools -> Actions` and execute the `Dump all datapoints` action in HA. It will take a minute and then you get a full list of datapoints.
 
 ### Debugging
 
