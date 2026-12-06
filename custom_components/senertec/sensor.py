@@ -94,8 +94,9 @@ class SenertecSensor(SenertecEntity, SensorEntity):
         # Fixed entity id scheme sensor.<serial>_<datapoint>: a unit model name
         # is not unique within an account, so the derived id would be ambiguous
         self.entity_id = self._attr_unique_id
-        self._value: StateType = None
-        self._unit: str | None = None
+        # Name and unit are kept from the last received value so they don't
+        # flip while the sensor is unavailable
+        self._unit: str | None = value.dataUnit or None
         self._name: str | None = value.friendlyDataName
 
     def _getSensor(self) -> canipValue | None:
@@ -110,11 +111,15 @@ class SenertecSensor(SenertecEntity, SensorEntity):
         return self._name
 
     @property
+    def available(self) -> bool:
+        # Unavailable if the datapoint was not received in the last update,
+        # instead of showing an outdated value
+        return super().available and self._getSensor() is not None
+
+    @property
     def native_value(self) -> StateType:
         value = self._getSensor()
-        if value is not None:
-            self._value = cast(StateType, value.dataValue)
-        return self._value
+        return cast(StateType, value.dataValue) if value is not None else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:
