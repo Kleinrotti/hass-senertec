@@ -87,13 +87,15 @@ class SenertecCoordinator(DataUpdateCoordinator):
             data[unit.serial]["sensors"] = [] if dump else {}
             data[unit.serial]["device"] = unit
             if not self._connect_unit(unit):
-                _LOGGER.error(
+                # Only a warning: if no device could be connected, UpdateFailed
+                # is raised below and the coordinator logs the outage once
+                _LOGGER.warning(
                     "Connection to device: %s failed after %s attempts",
                     unit.model,
                     CONNECT_ATTEMPTS,
                 )
                 continue
-            _LOGGER.info("Connection to device: %s successful", unit.model)
+            _LOGGER.debug("Connection to device: %s successful", unit.model)
             connected += 1
             try:
                 errors = self.senertec_client.getErrors()
@@ -122,7 +124,7 @@ class SenertecCoordinator(DataUpdateCoordinator):
             if self.senertec_client.connectUnit(unit.serial):
                 return True
             if attempt < CONNECT_ATTEMPTS:
-                _LOGGER.warning(
+                _LOGGER.debug(
                     "Connection to device: %s failed (attempt %s/%s), retrying in %s s",
                     unit.model,
                     attempt,

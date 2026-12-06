@@ -46,6 +46,25 @@ async def validate_connection(hass: HomeAssistant, data: dict[str, Any]):
     }
 
 
+def _devices_schema(
+    options: list[SelectOptionDict], selected: list[str] | None = None
+) -> vol.Schema:
+    """Build the device selection schema."""
+    return vol.Schema(
+        {
+            vol.Required(
+                SELECTED_DEVICES, default=selected or []
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=options,
+                    mode=selector.SelectSelectorMode.LIST,
+                    multiple=True,
+                ),
+            )
+        }
+    )
+
+
 class SenertecConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Senertec energy systems integration."""
 
@@ -111,27 +130,65 @@ class SenertecConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_devices(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
+        errors = {}
         if user_input:
-            self.senertec_config.update(user_input)
-            return self.async_create_entry(
-                title=f"Senertec - {self.senertec_config[CONF_EMAIL]}",
-                data=self.senertec_config,
-            )
+            if user_input.get(SELECTED_DEVICES):
+                self.senertec_config.update(user_input)
+                return self.async_create_entry(
+                    title=f"Senertec - {self.senertec_config[CONF_EMAIL]}",
+                    data=self.senertec_config,
+                )
+            errors["base"] = "no_devices_selected"
         return self.async_show_form(
             step_id="devices",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        SELECTED_DEVICES, default=False
-                    ): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=self.senertec_config[DEVICES],
-                            mode=selector.SelectSelectorMode.LIST,
-                            multiple=True,
-                        ),
-                    )
-                }
-            ),
+            data_schema=_devices_schema(self.senertec_config[DEVICES]),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Change the selected devices of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+        if user_input:
+            if user_input.get(SELECTED_DEVICES):
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates={
+                        SELECTED_DEVICES: user_input[SELECTED_DEVICES],
+                        DEVICES: self.senertec_config[DEVICES],
+                    },
+                )
+            errors["base"] = "no_devices_selected"
+        else:
+            # Fetch the current device list, the account may have new devices
+            try:
+                self.senertec_config.update(
+                    await validate_connection(self.hass, dict(entry.data))
+                )
+            except LoginServerError:
+                return self.async_abort(reason="cannot_connect")
+            except InvalidCredentialsError:
+                return self.async_abort(reason="invalid_auth")
+            except NoUnits:
+                return self.async_abort(reason="no_units")
+            except InitFailed:
+                return self.async_abort(reason="init_failed")
+            except Exception:
+                _LOGGER.exception("Unexpected exception")
+                return self.async_abort(reason="unknown")
+
+        available = {opt["value"] for opt in self.senertec_config[DEVICES]}
+        current = [
+            serial
+            for serial in entry.data.get(SELECTED_DEVICES, [])
+            if serial in available
+        ]
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_devices_schema(self.senertec_config[DEVICES], current),
+            errors=errors,
         )
 
     @staticmethod

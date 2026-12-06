@@ -17,6 +17,12 @@
       "reauth_confirm": {
         "title": "[%key:common::config_flow::title::reauth%]",
         "description": "The Senertec integration needs to re-authenticate your account"
+      },
+      "reconfigure": {
+        "description": "Select the devices that should be added to Home Assistant",
+        "data": {
+          "selected_devices": "Select your devices here"
+        }
       }
     },
     "error": {
@@ -24,12 +30,19 @@
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
       "no_units": "[%key:common::config_flow::error::no_units%]",
       "init_failed": "[%key:common::config_flow::error::init_failed%]",
-      "unknown": "[%key:common::config_flow::error::unknown%]"
+      "unknown": "[%key:common::config_flow::error::unknown%]",
+      "no_devices_selected": "Please select at least one device"
     },
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "unique_id_mismatch": "[%key:common::config_flow::abort::unique_id_mismatch%]",
-      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]"
+      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
+      "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]",
+      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
+      "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
+      "no_units": "No devices were found",
+      "init_failed": "Initialization of senertec platform failed",
+      "unknown": "[%key:common::config_flow::error::unknown%]"
     }
   },
   "options": {
@@ -42,6 +55,11 @@
         },
         "title": "[%key:common::options_flow::title%]"
       }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "No loaded Senertec integration entry found."
     }
   }
 }

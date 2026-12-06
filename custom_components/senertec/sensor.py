@@ -9,6 +9,16 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import (
+    PERCENTAGE,
+    REVOLUTIONS_PER_MINUTE,
+    UnitOfEnergy,
+    UnitOfLength,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+    UnitOfVolume,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.typing import StateType
@@ -20,6 +30,30 @@ from . import SenertecCoordinator
 from .const import DOMAIN, SENERTEC_URL
 
 _LOGGER = logging.getLogger(__name__)
+
+# The coordinator fetches all data, entities don't update on their own
+PARALLEL_UPDATES = 0
+
+# Units reported by the Senertec portal that differ from Home Assistant's
+_UNIT_ALIASES: dict[str | None, str] = {
+    "Hours": UnitOfTime.HOURS,
+    "Rpm": REVOLUTIONS_PER_MINUTE,
+    "l": UnitOfVolume.LITERS,
+}
+
+# Device class and state class per (normalized) unit
+_UNIT_CLASSES: dict[str | None, tuple[SensorDeviceClass | None, SensorStateClass | None]] = {
+    UnitOfPower.WATT: (SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT),
+    UnitOfPower.KILO_WATT: (SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT),
+    UnitOfEnergy.WATT_HOUR: (SensorDeviceClass.ENERGY, SensorStateClass.TOTAL_INCREASING),
+    UnitOfEnergy.KILO_WATT_HOUR: (SensorDeviceClass.ENERGY, SensorStateClass.TOTAL_INCREASING),
+    UnitOfTemperature.CELSIUS: (SensorDeviceClass.TEMPERATURE, SensorStateClass.MEASUREMENT),
+    UnitOfTime.HOURS: (SensorDeviceClass.DURATION, SensorStateClass.TOTAL_INCREASING),
+    REVOLUTIONS_PER_MINUTE: (None, SensorStateClass.MEASUREMENT),
+    PERCENTAGE: (None, SensorStateClass.MEASUREMENT),
+    UnitOfVolume.LITERS: (SensorDeviceClass.VOLUME_STORAGE, SensorStateClass.MEASUREMENT),
+    UnitOfLength.METERS: (SensorDeviceClass.DISTANCE, SensorStateClass.MEASUREMENT),
+}
 
 
 async def async_setup_entry(
@@ -82,33 +116,16 @@ class SenertecSensor(CoordinatorEntity, SensorEntity):
         value = self._getSensor()
         if value is not None and value.dataUnit != "":
             self._unit = value.dataUnit
-        return self._unit
+        # Map units reported by the portal to Home Assistant's standard units
+        return _UNIT_ALIASES.get(self._unit, self._unit)
 
     @property
     def device_class(self):
-        unit = self.native_unit_of_measurement
-        if unit == "W":
-            return SensorDeviceClass.POWER
-        if unit in ("Wh", "kWh"):
-            return SensorDeviceClass.ENERGY
-        if unit == "°C":
-            return SensorDeviceClass.TEMPERATURE
-        if unit == "%":
-            return SensorDeviceClass.POWER_FACTOR
-        if unit == "l":
-            return SensorDeviceClass.VOLUME_STORAGE
-        if unit == "m":
-            return SensorDeviceClass.DISTANCE
-        return None
+        return _UNIT_CLASSES.get(self.native_unit_of_measurement, (None, None))[0]
 
     @property
     def state_class(self):
-        unit = self.native_unit_of_measurement
-        if unit in ("W", "Rpm"):
-            return SensorStateClass.MEASUREMENT
-        if unit in ("Wh", "kWh", "Hours"):
-            return SensorStateClass.TOTAL_INCREASING
-        return None
+        return _UNIT_CLASSES.get(self.native_unit_of_measurement, (None, None))[1]
 
     @property
     def device_info(self) -> DeviceInfo:

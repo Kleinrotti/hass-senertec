@@ -13,6 +13,7 @@ from homeassistant.core import (
     ServiceResponse,
     SupportsResponse,
 )
+from homeassistant.exceptions import ServiceValidationError
 import voluptuous as vol
 
 from .const import (
@@ -35,11 +36,25 @@ type SenertecConfigEntry = ConfigEntry[SenertecCoordinator]
 async def async_setup(hass: HomeAssistant, config: dict):
     """Set up the Senertec integration."""
 
+    def loaded_entries() -> list[SenertecConfigEntry]:
+        """Return all loaded config entries, raise if there are none."""
+        entries = [
+            entry
+            for entry in hass.config_entries.async_entries(DOMAIN)
+            if entry.state is ConfigEntryState.LOADED
+        ]
+        if not entries:
+            raise ServiceValidationError(
+                "No loaded Senertec config entry found",
+                translation_domain=DOMAIN,
+                translation_key="no_loaded_entry",
+            )
+        return entries
+
     async def request_update(call: ServiceCall) -> None:
         """Request an update of all loaded Senertec config entries."""
-        for entry in hass.config_entries.async_entries(DOMAIN):
-            if entry.state is ConfigEntryState.LOADED:
-                await entry.runtime_data.async_request_refresh()
+        for entry in loaded_entries():
+            await entry.runtime_data.async_request_refresh()
 
     hass.services.async_register(DOMAIN, SENERTEC_POLL_SERVICE, request_update)
 
@@ -47,11 +62,8 @@ async def async_setup(hass: HomeAssistant, config: dict):
         """Request all available datapoints of all selected devices and return them."""
         wait = call.data["wait"]
         devices: dict = {}
-        for entry in hass.config_entries.async_entries(DOMAIN):
-            if entry.state is ConfigEntryState.LOADED:
-                devices.update(
-                    await entry.runtime_data.async_dump_all_datapoints(wait)
-                )
+        for entry in loaded_entries():
+            devices.update(await entry.runtime_data.async_dump_all_datapoints(wait))
         return {"devices": devices}
 
     hass.services.async_register(

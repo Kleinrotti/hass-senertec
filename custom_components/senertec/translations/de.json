@@ -3,14 +3,21 @@
     "abort": {
       "already_configured": "Gerät ist bereits konfiguriert",
       "unique_id_mismatch": "Unique ID stimmt nicht überein",
-      "reauth_successful": "Login erfolgreich"
+      "reauth_successful": "Login erfolgreich",
+      "reconfigure_successful": "Neukonfiguration erfolgreich",
+      "cannot_connect": "Verbindung ist fehlgeschlagen",
+      "invalid_auth": "Benutzer/Email oder Password falsch",
+      "no_units": "Es wurden keine Geräte gefunden",
+      "init_failed": "Initialisierung der Senertec Platform fehlgeschlagen",
+      "unknown": "Unerwarteter Fehler"
     },
     "error": {
       "cannot_connect": "Verbindung ist fehlgeschlagen",
       "invalid_auth": "Benutzer/Email oder Password falsch",
       "no_units": "Es wurden keine Geräte gefunden",
       "init_failed": "Initialisierung der Senertec Platform fehlgeschlagen",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "no_devices_selected": "Bitte wähle mindestens ein Gerät aus"
     },
     "step": {
       "user": {
@@ -29,6 +36,12 @@
       "reauth_confirm": {
         "title": "Neu authentifizieren",
         "description": "Die Senertec Integration benötigt eine erneute Authentifizierung"
+      },
+      "reconfigure": {
+        "description": "Wähle die Geräte aus, die in Home Assistant eingebunden werden sollen",
+        "data": {
+          "selected_devices": "Wähle hier deine Geräte aus"
+        }
       }
     }
   },
@@ -42,6 +55,11 @@
         },
         "title": "Optionen"
       }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "Es wurde kein geladener Eintrag der Senertec-Integration gefunden."
     }
   }
 }

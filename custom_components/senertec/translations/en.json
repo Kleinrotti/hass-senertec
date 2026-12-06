@@ -3,14 +3,21 @@
     "abort": {
       "already_configured": "Device is already configured",
       "unique_id_mismatch": "Unique ID mismatch",
-      "reauth_successful": "Authentication successful"
+      "reauth_successful": "Authentication successful",
+      "reconfigure_successful": "Reconfiguration successful",
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "User/Email or password wrong",
+      "no_units": "No devices were found",
+      "init_failed": "Initialization of senertec platform failed",
+      "unknown": "Unexpected error"
     },
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "User/Email or password wrong",
       "no_units": "No devices were found",
       "init_failed": "Initialization of senertec platform failed",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "no_devices_selected": "Please select at least one device"
     },
     "step": {
       "user": {
@@ -29,6 +36,12 @@
       "reauth_confirm": {
         "title": "Re-authenticate",
         "description": "The Senertec integration needs to re-authenticate your account"
+      },
+      "reconfigure": {
+        "description": "Select the devices that should be added to Home Assistant",
+        "data": {
+          "selected_devices": "Select your devices here"
+        }
       }
     }
   },
@@ -42,6 +55,11 @@
         },
         "title": "Options"
       }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "No loaded Senertec integration entry found."
     }
   }
 }
