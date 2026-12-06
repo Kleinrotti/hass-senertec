@@ -2,7 +2,7 @@
   "config": {
     "abort": {
       "already_configured": "Gerät ist bereits konfiguriert",
-      "unique_id_mismatch": "Unique ID stimmt nicht überein",
+      "unique_id_mismatch": "Das eingegebene Konto stimmt nicht mit dem eingerichteten Konto überein.",
       "reauth_successful": "Login erfolgreich",
       "reconfigure_successful": "Neukonfiguration erfolgreich",
       "cannot_connect": "Verbindung ist fehlgeschlagen",
@@ -25,12 +25,19 @@
         "data": {
           "password": "Passwort",
           "email": "E-Mail"
+        },
+        "data_description": {
+          "email": "E-Mail-Adresse deines Senertec-Dachsconnect-Gen2-Kontos.",
+          "password": "Passwort deines Senertec-Dachsconnect-Gen2-Kontos."
         }
       },
       "devices": {
         "description": "Geräte auswahl",
         "data": {
           "selected_devices": "Wähle hier deine Geräte aus"
+        },
+        "data_description": {
+          "selected_devices": "Geräte deines Kontos, die in Home Assistant eingebunden werden sollen. Mindestens ein Gerät ist erforderlich."
         }
       },
       "reauth_confirm": {
@@ -41,6 +48,9 @@
         "description": "Wähle die Geräte aus, die in Home Assistant eingebunden werden sollen",
         "data": {
           "selected_devices": "Wähle hier deine Geräte aus"
+        },
+        "data_description": {
+          "selected_devices": "Geräte deines Kontos, die in Home Assistant eingebunden werden sollen. Mindestens ein Gerät ist erforderlich."
         }
       }
     }
@@ -53,7 +63,12 @@
           "wait_interval": "Zeit die gewartet werden soll bis Daten vom Websocket empfangen werden (in Sekunden)",
           "sensor_lang": "Standardsprache für Sensornamen"
         },
-        "title": "Optionen"
+        "title": "Optionen",
+        "data_description": {
+          "scan_interval": "Wie oft Daten vom Senertec-Portal abgerufen werden, in Minuten (1–60).",
+          "wait_interval": "Wie lange nach der Anfrage auf Sensorwerte gewartet wird, in Sekunden (2–60). Erhöhe den Wert, wenn Sensoren oft nicht verfügbar sind.",
+          "sensor_lang": "Sprache der Sensornamen, die das Senertec-Portal liefert."
+        }
       }
     }
   },

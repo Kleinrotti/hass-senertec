@@ -6,12 +6,19 @@
         "data": {
           "email": "[%key:common::config_flow::data::email%]",
           "password": "[%key:common::config_flow::data::password%]"
+        },
+        "data_description": {
+          "email": "E-mail address of your Senertec Dachsconnect Gen2 account.",
+          "password": "Password of your Senertec Dachsconnect Gen2 account."
         }
       },
       "devices": {
         "description": "Selection of devices",
         "data": {
-          "selected_devices": "[%key:common::config_flow::data::selected_devices%]"
+          "selected_devices": "Select your devices here"
+        },
+        "data_description": {
+          "selected_devices": "Devices of your account that should be added to Home Assistant. At least one device is required."
         }
       },
       "reauth_confirm": {
@@ -22,20 +29,23 @@
         "description": "Select the devices that should be added to Home Assistant",
         "data": {
           "selected_devices": "Select your devices here"
+        },
+        "data_description": {
+          "selected_devices": "Devices of your account that should be added to Home Assistant. At least one device is required."
         }
       }
     },
     "error": {
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
-      "no_units": "[%key:common::config_flow::error::no_units%]",
-      "init_failed": "[%key:common::config_flow::error::init_failed%]",
+      "no_units": "No devices were found",
+      "init_failed": "Initialization of senertec platform failed",
       "unknown": "[%key:common::config_flow::error::unknown%]",
       "no_devices_selected": "Please select at least one device"
     },
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
-      "unique_id_mismatch": "[%key:common::config_flow::abort::unique_id_mismatch%]",
+      "unique_id_mismatch": "The entered account does not match the configured account.",
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
       "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]",
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
@@ -49,11 +59,16 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "[%key:common::options_flow::scan_interval%]",
-          "wait_interval": "[%key:common::options_flow::wait_interval%]",
-          "sensor_lang": "[%key:common::options_flow::sensor_lang%]"
+          "scan_interval": "Interval to poll data (minutes)",
+          "wait_interval": "Time to wait for Websocket data to be received (seconds)",
+          "sensor_lang": "Default language for sensor names"
         },
-        "title": "[%key:common::options_flow::title%]"
+        "title": "Options",
+        "data_description": {
+          "scan_interval": "How often data is fetched from the Senertec portal, in minutes (1–60).",
+          "wait_interval": "How long to wait for sensor values after requesting them, in seconds (2–60). Increase it if sensors are often unavailable.",
+          "sensor_lang": "Language of the sensor names provided by the Senertec portal."
+        }
       }
     }
   },
