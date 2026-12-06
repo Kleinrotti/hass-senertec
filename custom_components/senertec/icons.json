@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "sensor": {
+      "current_errors": {
+        "default": "mdi:alert"
+      }
+    }
+  }
+}

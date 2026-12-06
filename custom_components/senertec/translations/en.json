@@ -61,5 +61,12 @@
     "no_loaded_entry": {
       "message": "No loaded Senertec integration entry found."
     }
+  },
+  "entity": {
+    "sensor": {
+      "current_errors": {
+        "name": "Current errors"
+      }
+    }
   }
 }
