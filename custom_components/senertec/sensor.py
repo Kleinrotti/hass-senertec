@@ -27,7 +27,7 @@ from senertec.client import canipValue, energyUnit
 
 from . import SenertecConfigEntry
 from .entity import SenertecEntity
-from .SenertecCoordinator import SenertecCoordinator
+from .coordinator import SenertecCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 

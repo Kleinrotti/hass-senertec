@@ -7,7 +7,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from senertec.client import energyUnit
 
 from .const import DOMAIN, SENERTEC_URL
-from .SenertecCoordinator import SenertecCoordinator
+from .coordinator import SenertecCoordinator
 
 
 class SenertecEntity(CoordinatorEntity[SenertecCoordinator]):

@@ -27,7 +27,7 @@ from .const import (
     SENERTEC_POLL_SERVICE,
     SELECTED_DEVICES,
 )
-from .SenertecCoordinator import SenertecCoordinator
+from .coordinator import SenertecCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
