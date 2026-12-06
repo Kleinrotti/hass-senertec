@@ -14,6 +14,7 @@ from homeassistant.core import (
     SupportsResponse,
 )
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 import voluptuous as vol
 
 from .const import (
@@ -24,6 +25,7 @@ from .const import (
     PRODUCTGROUPSPATH,
     SENERTEC_DUMP_SERVICE,
     SENERTEC_POLL_SERVICE,
+    SELECTED_DEVICES,
 )
 from .SenertecCoordinator import SenertecCoordinator
 
@@ -129,8 +131,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: SenertecConfigEntry) -> 
     # retries the setup with backoff
     await senertec_coordinator.async_config_entry_first_refresh()
     entry.runtime_data = senertec_coordinator
+    _remove_unselected_devices(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _device_serials(device: dr.DeviceEntry) -> set[str]:
+    """Return the Senertec serial numbers of a device registry entry."""
+    return {ident[1] for ident in device.identifiers if ident[0] == DOMAIN}
+
+
+def _remove_unselected_devices(hass: HomeAssistant, entry: SenertecConfigEntry) -> None:
+    """Remove devices that are no longer selected, e.g. after a reconfigure.
+
+    Their entities are removed together with the device.
+    """
+    selected = set(entry.data.get(SELECTED_DEVICES, []))
+    device_registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+        serials = _device_serials(device)
+        if serials and not serials & selected:
+            _LOGGER.debug("Removing device %s, it is no longer selected", device.name)
+            device_registry.async_update_device(
+                device.id, remove_config_entry_id=entry.entry_id
+            )
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: SenertecConfigEntry, device: dr.DeviceEntry
+) -> bool:
+    """Allow manual removal of a device that is not provided anymore."""
+    data = entry.runtime_data.data or {}
+    return not _device_serials(device) & set(data)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SenertecConfigEntry) -> bool:
