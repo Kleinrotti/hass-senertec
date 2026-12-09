@@ -84,29 +84,23 @@ async def async_setup(hass: HomeAssistant, config: dict):
     return True
 
 
-def _loadProductGroupsOverride(path: str) -> dict | None:
-    if not os.path.isfile(path):
-        return None
+def _loadProductGroups(override_path: str) -> dict:
+    """Load productGroups.json and apply the user's override file, if any.
+
+    Runs in the executor, it reads files.
+    """
+    with open(PRODUCTGROUPSPATH, encoding="utf-8") as file:
+        supportedItems = json.load(file)
+    if not os.path.isfile(override_path):
+        return supportedItems
     try:
-        with open(path, encoding="utf-8") as file:
-            return json.load(file)
+        with open(override_path, encoding="utf-8") as file:
+            override = json.load(file)
     except (OSError, json.JSONDecodeError) as ex:
-        _LOGGER.warning("Failed to load productGroups override at %s: %s", path, ex)
-        return None
-
-
-async def _getProductGroups(hass: HomeAssistant):
-    file = await hass.async_add_executor_job(
-        open,
-        PRODUCTGROUPSPATH,
-    )
-    supportedItems = json.load(file)
-    file.close()
-
-    override_path = hass.config.path(DOMAIN, PRODUCTGROUPS_OVERRIDE_FILENAME)
-    override = await hass.async_add_executor_job(
-        _loadProductGroupsOverride, override_path
-    )
+        _LOGGER.warning(
+            "Failed to load productGroups override at %s: %s", override_path, ex
+        )
+        return supportedItems
     if override:
         supportedItems.update(override)
         _LOGGER.info(
@@ -121,7 +115,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SenertecConfigEntry) -> 
     """Set up Senertec energy systems integration from a config entry."""
     _LOGGER.debug("Setting up senertec component")
 
-    supportedItems = await _getProductGroups(hass)
+    supportedItems = await hass.async_add_executor_job(
+        _loadProductGroups, hass.config.path(DOMAIN, PRODUCTGROUPS_OVERRIDE_FILENAME)
+    )
     senertec_coordinator = SenertecCoordinator(
         hass,
         entry,

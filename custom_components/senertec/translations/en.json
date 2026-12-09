@@ -75,6 +75,21 @@
   "exceptions": {
     "no_loaded_entry": {
       "message": "No loaded Senertec integration entry found."
+    },
+    "auth_failed": {
+      "message": "Credentials are expired or invalid."
+    },
+    "login_failed": {
+      "message": "Login to the Senertec portal failed: {error}"
+    },
+    "init_failed": {
+      "message": "Initialization of the Senertec portal connection failed."
+    },
+    "no_devices_found": {
+      "message": "No devices were found in the Senertec account."
+    },
+    "no_device_connected": {
+      "message": "Could not connect to any selected device."
     }
   },
   "entity": {
@@ -82,6 +97,12 @@
       "current_errors": {
         "name": "Current errors"
       }
+    }
+  },
+  "issues": {
+    "missing_product_group": {
+      "title": "No sensor configuration for {model}",
+      "description": "The shipped productGroups.json has no entry for the product group `{product_group}` of your {model}, so no sensors are requested for this device.\n\nAdd an entry for `{product_group}` to `/config/senertec/productGroups.override.json` and reload the integration. The `Dump all datapoints` action lists the available datapoints."
     }
   }
 }

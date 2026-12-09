@@ -75,6 +75,21 @@
   "exceptions": {
     "no_loaded_entry": {
       "message": "Es wurde kein geladener Eintrag der Senertec-Integration gefunden."
+    },
+    "auth_failed": {
+      "message": "Die Zugangsdaten sind abgelaufen oder ungültig."
+    },
+    "login_failed": {
+      "message": "Anmeldung am Senertec-Portal fehlgeschlagen: {error}"
+    },
+    "init_failed": {
+      "message": "Initialisierung der Verbindung zum Senertec-Portal fehlgeschlagen."
+    },
+    "no_devices_found": {
+      "message": "Im Senertec-Konto wurden keine Geräte gefunden."
+    },
+    "no_device_connected": {
+      "message": "Zu keinem der ausgewählten Geräte konnte eine Verbindung hergestellt werden."
     }
   },
   "entity": {
@@ -82,6 +97,12 @@
       "current_errors": {
         "name": "Aktuelle Fehler"
       }
+    }
+  },
+  "issues": {
+    "missing_product_group": {
+      "title": "Keine Sensorkonfiguration für {model}",
+      "description": "Die mitgelieferte productGroups.json enthält keinen Eintrag für die Produktgruppe `{product_group}` deines {model}. Deshalb werden für dieses Gerät keine Sensoren abgefragt.\n\nLege einen Eintrag für `{product_group}` in `/config/senertec/productGroups.override.json` an und lade die Integration neu. Die Aktion `Dump all datapoints` listet die verfügbaren Datenpunkte auf."
     }
   }
 }
