@@ -2,15 +2,22 @@
   "config": {
     "abort": {
       "already_configured": "Gerät ist bereits konfiguriert",
-      "unique_id_mismatch": "Unique ID stimmt nicht überein",
-      "reauth_successful": "Login erfolgreich"
+      "unique_id_mismatch": "Das eingegebene Konto stimmt nicht mit dem eingerichteten Konto überein.",
+      "reauth_successful": "Login erfolgreich",
+      "reconfigure_successful": "Neukonfiguration erfolgreich",
+      "cannot_connect": "Verbindung ist fehlgeschlagen",
+      "invalid_auth": "Benutzer/Email oder Password falsch",
+      "no_units": "Es wurden keine Geräte gefunden",
+      "init_failed": "Initialisierung der Senertec Platform fehlgeschlagen",
+      "unknown": "Unerwarteter Fehler"
     },
     "error": {
       "cannot_connect": "Verbindung ist fehlgeschlagen",
       "invalid_auth": "Benutzer/Email oder Password falsch",
       "no_units": "Es wurden keine Geräte gefunden",
       "init_failed": "Initialisierung der Senertec Platform fehlgeschlagen",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "no_devices_selected": "Bitte wähle mindestens ein Gerät aus"
     },
     "step": {
       "user": {
@@ -18,17 +25,33 @@
         "data": {
           "password": "Passwort",
           "email": "E-Mail"
+        },
+        "data_description": {
+          "email": "E-Mail-Adresse deines Senertec-Dachsconnect-Gen2-Kontos.",
+          "password": "Passwort deines Senertec-Dachsconnect-Gen2-Kontos."
         }
       },
       "devices": {
         "description": "Geräte auswahl",
         "data": {
           "selected_devices": "Wähle hier deine Geräte aus"
+        },
+        "data_description": {
+          "selected_devices": "Geräte deines Kontos, die in Home Assistant eingebunden werden sollen. Mindestens ein Gerät ist erforderlich."
         }
       },
       "reauth_confirm": {
         "title": "Neu authentifizieren",
         "description": "Die Senertec Integration benötigt eine erneute Authentifizierung"
+      },
+      "reconfigure": {
+        "description": "Wähle die Geräte aus, die in Home Assistant eingebunden werden sollen",
+        "data": {
+          "selected_devices": "Wähle hier deine Geräte aus"
+        },
+        "data_description": {
+          "selected_devices": "Geräte deines Kontos, die in Home Assistant eingebunden werden sollen. Mindestens ein Gerät ist erforderlich."
+        }
       }
     }
   },
@@ -40,8 +63,46 @@
           "wait_interval": "Zeit die gewartet werden soll bis Daten vom Websocket empfangen werden (in Sekunden)",
           "sensor_lang": "Standardsprache für Sensornamen"
         },
-        "title": "Optionen"
+        "title": "Optionen",
+        "data_description": {
+          "scan_interval": "Wie oft Daten vom Senertec-Portal abgerufen werden, in Minuten (1–60).",
+          "wait_interval": "Wie lange nach der Anfrage auf Sensorwerte gewartet wird, in Sekunden (2–60). Erhöhe den Wert, wenn Sensoren oft nicht verfügbar sind.",
+          "sensor_lang": "Sprache der Sensornamen, die das Senertec-Portal liefert."
+        }
       }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "Es wurde kein geladener Eintrag der Senertec-Integration gefunden."
+    },
+    "auth_failed": {
+      "message": "Die Zugangsdaten sind abgelaufen oder ungültig."
+    },
+    "login_failed": {
+      "message": "Anmeldung am Senertec-Portal fehlgeschlagen: {error}"
+    },
+    "init_failed": {
+      "message": "Initialisierung der Verbindung zum Senertec-Portal fehlgeschlagen."
+    },
+    "no_devices_found": {
+      "message": "Im Senertec-Konto wurden keine Geräte gefunden."
+    },
+    "no_device_connected": {
+      "message": "Zu keinem der ausgewählten Geräte konnte eine Verbindung hergestellt werden."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_errors": {
+        "name": "Aktuelle Fehler"
+      }
+    }
+  },
+  "issues": {
+    "missing_product_group": {
+      "title": "Keine Sensorkonfiguration für {model}",
+      "description": "Die mitgelieferte productGroups.json enthält keinen Eintrag für die Produktgruppe `{product_group}` deines {model}. Deshalb werden für dieses Gerät keine Sensoren abgefragt.\n\nLege einen Eintrag für `{product_group}` in `/config/senertec/productGroups.override.json` an und lade die Integration neu. Die Aktion `Dump all datapoints` listet die verfügbaren Datenpunkte auf."
     }
   }
 }

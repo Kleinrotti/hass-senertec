@@ -22,6 +22,8 @@ jobs:
       - name: Release files
         uses: softprops/action-gh-release@v2
         with:
+          # Tags with a suffix like 1.2.0-beta.1 are published as pre-release
+          prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: |
             custom_components/senertec.zip

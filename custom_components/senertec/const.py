@@ -24,6 +24,9 @@ DEFAULT_DUMP_WAIT_INTERVAL: Final = 60
 SENERTEC_URL = "https://dachsconnect.senertec.com"
 PRODUCTGROUPSPATH = Path(Path(__file__).parent.resolve(), "productGroups.json")
 PRODUCTGROUPS_OVERRIDE_FILENAME = "productGroups.override.json"
+PRODUCTGROUPS_DOCS_URL = (
+    "https://github.com/Kleinrotti/hass-senertec#overriding-productgroupsjson"
+)
 # Number of attempts to connect to a unit before giving up
 CONNECT_ATTEMPTS = 3
 # Seconds to wait between connection attempts

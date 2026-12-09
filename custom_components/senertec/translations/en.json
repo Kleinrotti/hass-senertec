@@ -2,15 +2,22 @@
   "config": {
     "abort": {
       "already_configured": "Device is already configured",
-      "unique_id_mismatch": "Unique ID mismatch",
-      "reauth_successful": "Authentication successful"
+      "unique_id_mismatch": "The entered account does not match the configured account.",
+      "reauth_successful": "Authentication successful",
+      "reconfigure_successful": "Reconfiguration successful",
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "User/Email or password wrong",
+      "no_units": "No devices were found",
+      "init_failed": "Initialization of senertec platform failed",
+      "unknown": "Unexpected error"
     },
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "User/Email or password wrong",
       "no_units": "No devices were found",
       "init_failed": "Initialization of senertec platform failed",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "no_devices_selected": "Please select at least one device"
     },
     "step": {
       "user": {
@@ -18,17 +25,33 @@
         "data": {
           "password": "Password",
           "email": "E-Mail"
+        },
+        "data_description": {
+          "email": "E-mail address of your Senertec Dachsconnect Gen2 account.",
+          "password": "Password of your Senertec Dachsconnect Gen2 account."
         }
       },
       "devices": {
         "description": "Device selection",
         "data": {
           "selected_devices": "Select your devices here"
+        },
+        "data_description": {
+          "selected_devices": "Devices of your account that should be added to Home Assistant. At least one device is required."
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate",
         "description": "The Senertec integration needs to re-authenticate your account"
+      },
+      "reconfigure": {
+        "description": "Select the devices that should be added to Home Assistant",
+        "data": {
+          "selected_devices": "Select your devices here"
+        },
+        "data_description": {
+          "selected_devices": "Devices of your account that should be added to Home Assistant. At least one device is required."
+        }
       }
     }
   },
@@ -40,8 +63,46 @@
           "wait_interval": "Time to wait for Websocket data to be received (seconds)",
           "sensor_lang": "Default language for sensor names"
         },
-        "title": "Options"
+        "title": "Options",
+        "data_description": {
+          "scan_interval": "How often data is fetched from the Senertec portal, in minutes (1–60).",
+          "wait_interval": "How long to wait for sensor values after requesting them, in seconds (2–60). Increase it if sensors are often unavailable.",
+          "sensor_lang": "Language of the sensor names provided by the Senertec portal."
+        }
       }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "No loaded Senertec integration entry found."
+    },
+    "auth_failed": {
+      "message": "Credentials are expired or invalid."
+    },
+    "login_failed": {
+      "message": "Login to the Senertec portal failed: {error}"
+    },
+    "init_failed": {
+      "message": "Initialization of the Senertec portal connection failed."
+    },
+    "no_devices_found": {
+      "message": "No devices were found in the Senertec account."
+    },
+    "no_device_connected": {
+      "message": "Could not connect to any selected device."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_errors": {
+        "name": "Current errors"
+      }
+    }
+  },
+  "issues": {
+    "missing_product_group": {
+      "title": "No sensor configuration for {model}",
+      "description": "The shipped productGroups.json has no entry for the product group `{product_group}` of your {model}, so no sensors are requested for this device.\n\nAdd an entry for `{product_group}` to `/config/senertec/productGroups.override.json` and reload the integration. The `Dump all datapoints` action lists the available datapoints."
     }
   }
 }

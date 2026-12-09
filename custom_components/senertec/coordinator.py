@@ -6,6 +6,7 @@ import time
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_SCAN_INTERVAL
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from senertec.client import canipValue, senertec
 from senertec.lang import lang
@@ -20,7 +21,8 @@ from .const import (
     DOMAIN,
     SELECTED_DEVICES,
     CONNECT_ATTEMPTS,
-    CONNECT_RETRY_DELAY
+    CONNECT_RETRY_DELAY,
+    PRODUCTGROUPS_DOCS_URL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -60,6 +62,9 @@ class SenertecCoordinator(DataUpdateCoordinator):
         # Serializes regular updates and dumps, both share the client and the
         # websocket callback
         self._lock = asyncio.Lock()
+        # Product group -> model of the connected units in the last regular
+        # fetch, and whether productGroups.json has an entry for that group
+        self._product_groups: dict[str, tuple[str, bool]] = {}
 
     def _fetch(self, data: dict, wait: int | None = None, dump=False):
         try:
@@ -69,16 +74,24 @@ class SenertecCoordinator(DataUpdateCoordinator):
             )
         except InvalidCredentialsError as ex:
             raise ConfigEntryAuthFailed(
-                "Credentials seem to be expired or invalid"
+                translation_domain=DOMAIN, translation_key="auth_failed"
             ) from ex
         except LoginServerError as ex:
-            raise UpdateFailed(f"Login failed: {ex}") from ex
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="login_failed",
+                translation_placeholders={"error": str(ex)},
+            ) from ex
         if not self.senertec_client.init():
-            raise UpdateFailed("Init failed")
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="init_failed")
         units = self.senertec_client.getUnits()
         selected_devices = self.config_entry.data.get(SELECTED_DEVICES)
         if len(units) == 0:
-            raise UpdateFailed("No devices were found")
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="no_devices_found"
+            )
+        if not dump:
+            self._product_groups = {}
         connected = 0
         for unit in units:
             if unit.serial not in selected_devices:
@@ -87,13 +100,15 @@ class SenertecCoordinator(DataUpdateCoordinator):
             data[unit.serial]["sensors"] = [] if dump else {}
             data[unit.serial]["device"] = unit
             if not self._connect_unit(unit):
-                _LOGGER.error(
+                # Only a warning: if no device could be connected, UpdateFailed
+                # is raised below and the coordinator logs the outage once
+                _LOGGER.warning(
                     "Connection to device: %s failed after %s attempts",
                     unit.model,
                     CONNECT_ATTEMPTS,
                 )
                 continue
-            _LOGGER.info("Connection to device: %s successful", unit.model)
+            _LOGGER.debug("Connection to device: %s successful", unit.model)
             connected += 1
             try:
                 errors = self.senertec_client.getErrors()
@@ -101,7 +116,10 @@ class SenertecCoordinator(DataUpdateCoordinator):
                 if dump:
                     self._request_all_sensors(wait)
                 else:
-                    self._request_sensors()
+                    self._product_groups[unit.productGroup] = (
+                        unit.model,
+                        self._request_sensors(),
+                    )
             finally:
                 try:
                     self.senertec_client.disconnectUnit()
@@ -110,7 +128,9 @@ class SenertecCoordinator(DataUpdateCoordinator):
                         "Disconnecting from device %s failed: %s", unit.model, ex
                     )
         if connected == 0:
-            raise UpdateFailed("Could not connect to any selected device")
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="no_device_connected"
+            )
 
     def _connect_unit(self, unit) -> bool:
         """Connect to a unit, retrying on transient failures.
@@ -122,7 +142,7 @@ class SenertecCoordinator(DataUpdateCoordinator):
             if self.senertec_client.connectUnit(unit.serial):
                 return True
             if attempt < CONNECT_ATTEMPTS:
-                _LOGGER.warning(
+                _LOGGER.debug(
                     "Connection to device: %s failed (attempt %s/%s), retrying in %s s",
                     unit.model,
                     attempt,
@@ -132,14 +152,18 @@ class SenertecCoordinator(DataUpdateCoordinator):
                 time.sleep(CONNECT_RETRY_DELAY)
         return False
 
-    def _request_sensors(self):
+    def _request_sensors(self) -> bool:
+        """Request the configured sensors, False if the product group is unknown."""
         _LOGGER.debug("Requesting Senertec heating unit sensors...")
         try:
             self.senertec_client.request(self.supportedItems)
-            # wait for websocket to receive data
-            time.sleep(self.wait)
-        except KeyError as ex:
-            _LOGGER.error("Please check your productGroups.json. An entry for your heating unit model is missing. %s", ex)
+        except KeyError:
+            # productGroups.json has no entry for this unit, reported as repair
+            # issue by _update_product_group_issues
+            return False
+        # wait for websocket to receive data
+        time.sleep(self.wait)
+        return True
 
     def _request_all_sensors(self, wait: int | None):
         _LOGGER.debug("Requesting all available Senertec datapoints...")
@@ -170,8 +194,39 @@ class SenertecCoordinator(DataUpdateCoordinator):
         """Update senertec data."""
         _LOGGER.debug("Starting sensor data update")
         data = await self._run_fetch()
+        self._update_product_group_issues()
         _LOGGER.debug("Finished sensor data update")
         return data
+
+    def _update_product_group_issues(self) -> None:
+        """Raise a repair issue for units without a productGroups.json entry.
+
+        The issue is removed again once the product group is known, e.g. after
+        adding it to the override file and reloading the integration.
+        """
+        for group, (model, known) in self._product_groups.items():
+            issue_id = f"missing_product_group_{group}"
+            if known:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+                continue
+            if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
+                # Logged once, not on every update
+                _LOGGER.warning(
+                    "productGroups.json has no entry for product group %s (%s), "
+                    "no sensors are requested for this device",
+                    group,
+                    model,
+                )
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="missing_product_group",
+                translation_placeholders={"product_group": group, "model": model},
+                learn_more_url=PRODUCTGROUPS_DOCS_URL,
+            )
 
     async def async_dump_all_datapoints(self, wait: int | None = None) -> dict:
         """Request every available datapoint of the selected devices.
