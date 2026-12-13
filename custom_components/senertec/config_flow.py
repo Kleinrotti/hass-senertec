@@ -11,7 +11,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er, selector
+from homeassistant.helpers import selector
 from homeassistant.helpers.selector import SelectOptionDict
 from senertec.client import senertec
 from senertec.senertecerror import LoginServerError, InvalidCredentialsError
