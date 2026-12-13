@@ -148,9 +148,7 @@ def _remove_unselected_devices(hass: HomeAssistant, entry: SenertecConfigEntry) 
         serials = _device_serials(device)
         if serials and not serials & selected:
             _LOGGER.debug("Removing device %s, it is no longer selected", device.name)
-            device_registry.async_update_device(
-                device.id, remove_config_entry_id=entry.entry_id
-            )
+            device_registry.async_remove_device(device.id)
 
 
 async def async_remove_config_entry_device(
