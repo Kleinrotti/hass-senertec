@@ -122,7 +122,8 @@ async def test_unselected_devices_are_removed(
         config_entry_id=mock_config_entry.entry_id,
         identifiers={(DOMAIN, SERIAL_2)},
     )
-    await setup_integration(hass, mock_config_entry)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
     assert _device_serials(device_registry, mock_config_entry) == {SERIAL_1}
 
