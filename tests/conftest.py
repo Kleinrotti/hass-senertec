@@ -1,6 +1,6 @@
 """Fixtures for the Senertec integration tests."""
 
-from collections.abc import Generator
+from collections.abc import Generator, Iterable
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -23,6 +23,29 @@ SERIAL_2 = "311000002"
 def auto_enable_custom_integrations(enable_custom_integrations):
     """Enable loading the custom integration in all tests."""
     return
+
+
+def deprecation_messages(messages: Iterable[str]) -> list[str]:
+    """Return the messages in which Home Assistant reports outdated API usage."""
+    return [
+        message
+        for message in messages
+        if "Detected that custom integration 'senertec'" in message
+        or ("deprecated" in message and "senertec" in message)
+    ]
+
+
+@pytest.fixture(autouse=True)
+def fail_on_deprecated_api(caplog: pytest.LogCaptureFixture) -> Generator[None]:
+    """Fail every test in which the integration uses a deprecated API.
+
+    Home Assistant only logs this for custom integrations. It logs each place
+    once per run, so only the first test that reaches it fails.
+    """
+    yield
+    records = [*caplog.get_records("setup"), *caplog.get_records("call")]
+    found = deprecation_messages(record.getMessage() for record in records)
+    assert not found, "\n".join(found)
 
 
 def make_units() -> list[MagicMock]:
