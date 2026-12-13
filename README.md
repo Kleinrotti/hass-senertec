@@ -1,85 +1,190 @@
-
 # Home Assistant integration for Senertec
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/integration)
+Custom integration that reads the sensors of Senertec heating systems from the Senertec Dachsportal2.
 
-Custom component to support Senertec energy systems.
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Kleinrotti&repository=hass-senertec&category=integration)
+
+> [!NOTE]
+> This is an unofficial community project. It is not affiliated with, endorsed by or supported by Senertec or Remeha.
 
 ## Table of Contents
 
-- [Home Assistant integration for Senertec](#home-assistant-integration-for-senertec)
-  - [Table of Contents](#table-of-contents)
-  - [About](#about)
-  - [Installation](#installation)
-    - [Installation through HACS](#installation-through-hacs)
-    - [Manual installation](#manual-installation)
-  - [Updating](#updating)
-    - [Before updating please read the release changelog and backup your productGroups.json](#before-updating-please-read-the-release-changelog-and-backup-your-productgroupsjson)
-  - [Configuration](#configuration)
-    - [Home Assistant](#home-assistant)
-  - [Supported devices](#supported-devices)
-    - [Debugging](#debugging)
+- [About](#about)
+- [Supported devices](#supported-devices)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Entities](#entities)
+- [How data is updated](#how-data-is-updated)
+- [Actions](#actions)
+- [Examples](#examples)
+- [Overriding productGroups.json](#overriding-productgroupsjson)
+- [Known limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
+- [Updating](#updating)
+- [Removal](#removal)
 
 ## About
 
-With this integration you can integrate the sensors of your senertec heating system into Home Assistant (read-only).
-Only Dachsportal2 ready devices!
+This integration connects to your Senertec Dachsportal2 account and adds the sensors of your heating system to Home Assistant. It is read-only and only works with Dachsportal2 ready devices.
 
-## Installation
+You can use it, for example, to:
 
-Requires Home Assistant 2025.10.0 or newer.
-
-You need an account for Senertec Dachsconnect Gen2.
-
-### Installation
-
-- Open the Marketplace in HA and search for `Senertec Energy System`
-- Install the integration
-- Restart Home Assistant!
-- Configure the new integration through *Configuration -> Integrations* in HA (see below).
-
-
-## Updating
-
-### Before updating please read the release changelog
-
-## Configuration
-
-### Home Assistant
-
-Setup under Integrations in Home Assistant, search for "Senertec energy system". You need to enter e-mail and password of your Senertec Dachsconnect2 account.
-
-After setting up the integration, you can adjust some options on the
-integration panel for it.
-
-Even though this integration can be installed and configured via the
-Home Assistant GUI (uses config flow), you might have to restart Home
-Assistant to get it working.
+- follow temperatures, power and operating hours over time
+- get a notification when your heating system reports an error
+- use the values of your heating system in your own automations
 
 ## Supported devices
 
-The following devices are currently supported:
-
 - Senertec Dachs 0.8
 - Senertec Dachs Gen2 F5.5
+- Senertec Dachs InnoGen
 - Remeha eLecta Ace 300
 
-Other devices should work too if you override the productGroups.json.
-How that file works is described [here](https://github.com/Kleinrotti/py-senertec?tab=readme-ov-file#filtering-recommended). It's located in the integration folder.
+Other devices should work too if you [override the productGroups.json](#overriding-productgroupsjson) by adding the product group and datapoints of your device.
 
-### Overriding productGroups.json
+## Installation
 
-The shipped `productGroups.json` inside the integration folder gets replaced on every update, so don't edit it directly.
-Instead, create a new folder called `senertec` in `/config` and there create a `productGroups.override.json` file. It uses the same format as `productGroups.json`.
+You need:
 
-Any product group key you define there replaces the corresponding entry from the shipped file entirely; groups you don't mention are left untouched. This file survives integration updates and reinstalls. Reload the integration or restart Home Assistant after changing it.
-If you don't know the product group key of your device, you get it when you setup the integration in the device selection list after login. The displayed `Type` is the group/key for the json file.
+- Home Assistant 2025.10.0 or newer
+- an account for [Senertec Dachsportal2](https://dachsconnect.senertec.com)/[Remeha KWK-Connect](https://kwk-connect.remeha.de). Your account works on both sites, it uses the same backend.
 
-### Dump all available datapoints
+To install the integration:
 
-If you want to get an output of all theoretical available datapoints, you can go to `Settings -> Tools -> Actions` and execute the `Dump all datapoints` action in HA. It will take a minute and then you get a full list of datapoints.
+1. Go to **Settings > Marketplace** and search for `Senertec Energy System`, or use the button at the top of this page.
+2. Select **Install**.
+3. Restart Home Assistant if you are asked to.
 
-### Debugging
+The Marketplace is part of Home Assistant since version 2026.11. On older versions, install the integration through HACS instead. The button works for both.
 
-To enable debug logging for this integration and related libraries you
-can control this in your Home Assistant UI in the integration section.
+## Configuration
+
+1. Go to **Settings > Devices & services**.
+2. Select **Add integration** and search for `Senertec`.
+3. Enter your credentials and select your devices:
+
+| Field | Description |
+| --- | --- |
+| E-Mail | E-mail address of your Dachsportal2 account |
+| Password | Password of your Dachsportal2 account |
+| Devices | Devices to add to Home Assistant, at least one is required |
+
+To change the selected devices later, choose **Reconfigure** in the menu of the integration entry. Devices you deselect are removed from Home Assistant together with their entities.
+
+### Options
+
+You can change these options in the settings of the integration entry. They apply as soon as you save them.
+
+| Option | Default | Range | Description |
+| --- | --- | --- | --- |
+| Poll interval | 10 minutes | 1–60 | How often data is fetched |
+| Wait time | 5 seconds | 2–60 | How long to wait for the sensor values after requesting them |
+| Sensor language | English | English, German | Language of the sensor names |
+
+## Entities
+
+Each selected device gets:
+
+- **One sensor per datapoint**, for example temperatures, power, operating hours or the operating state. Which datapoints are requested depends on the product group of your device and is defined in [productGroups.json](custom_components/senertec/productGroups.json). The entity ID is `sensor.<serial>_<datapoint>`.
+- **A "Current errors" sensor** with the active error codes, separated by commas. It is empty if there are no errors. The attributes contain the description, category, time and board of each error. The entity ID is `sensor.<serial>_errors`.
+
+## How data is updated
+
+The integration polls the Senertec cloud at the configured interval. For each device it connects, requests the datapoints and then waits for the values, which arrive through a websocket. Values that don't arrive within the wait time are shown as unavailable until the next successful update.
+
+If a device can't be reached, the connection is tried three times, five seconds apart.
+
+## Actions
+
+### Poll now: `senertec.senertec`
+
+Fetches new data immediately instead of waiting for the next interval. It has no parameters.
+
+### Dump all available datapoints: `senertec.dump_datapoints`
+
+Requests every datapoint your devices offer and returns them as a response. This helps you find datapoints for your own `productGroups.override.json`. Your sensors are not changed.
+
+| Parameter | Default | Range | Description |
+| --- | --- | --- | --- |
+| `wait` | 60 seconds | 1–300 | How long to wait for the values |
+
+To run it, go to **Settings > Tools > Actions** and select `Dump all datapoints`. Because so many datapoints are requested at once, some may be missing from the result. In that case, try a longer wait time.
+
+## Examples
+
+Send a notification when the heating system reports an error. Replace `123456789` with the serial number of your device:
+
+```yaml
+alias: Heating system error
+triggers:
+  - trigger: state
+    entity_id: sensor.123456789_errors
+    not_to:
+      - ""
+      - unknown
+      - unavailable
+actions:
+  - action: notify.persistent_notification
+    data:
+      title: Heating system error
+      message: "{{ state_attr('sensor.123456789_errors', 'translation') }}"
+```
+
+## Overriding productGroups.json
+
+The file `productGroups.json` defines which datapoints are requested for each product group. It is replaced on every update, so don't edit it directly. Use an override file instead:
+
+1. Create the folder `senertec` in your `/config` folder.
+2. Create the file `productGroups.override.json` in it, for example:
+
+   ```json
+   {
+     "dachs08": ["IM028", "FM049", "BM001"]
+   }
+   ```
+
+3. Reload the integration.
+
+A product group in your override file replaces the shipped entry completely. Groups you don't mention are left untouched. The file survives updates of the integration.
+
+The product group of your device is shown as `Type` in the device selection, both during setup and when you reconfigure the integration. The format of the file is described in the [py-senertec documentation](https://github.com/Kleinrotti/py-senertec?tab=readme-ov-file#filtering-recommended).
+
+If your device was not supported and works with your override, please [open an issue](https://github.com/Kleinrotti/hass-senertec/issues) so it can be added globally.
+
+## Known limitations
+
+- The integration is read-only, you can't control your heating system with it.
+- It needs an internet connection and depends on the Senertec cloud, there is no local access.
+- Sensors are created when the integration starts. A datapoint that did not arrive at that time only gets a sensor after you reload the integration.
+
+## Troubleshooting
+
+### `exception.notconnected` or "Could not connect to any selected device"
+
+The Senertec cloud most likely has no connection to your heating system at the moment. If this only happens occasionally, you can ignore it, because the integration tries again at the next interval. If it keeps happening, check the internet connection of your heating system and whether it is online in the Senertec portal.
+
+### Some sensors are unavailable
+
+Their values did not arrive in time. Increase the wait time in the [options](#options). If sensors are missing completely, reload the integration afterwards.
+
+### Repair "No sensor configuration for ..."
+
+There is no entry for the product group of your device. Add one as described in [Overriding productGroups.json](#overriding-productgroupsjson).
+
+### Reporting a problem
+
+Please attach this information to your [issue](https://github.com/Kleinrotti/hass-senertec/issues):
+
+- **Diagnostics**: choose **Download diagnostics** in the menu of the integration entry. Your e-mail address, password and serial numbers are not included.
+- **Debug log**: enable debug logging on the page of the integration, wait for an update and disable it again. Check the log for personal data before you post it.
+
+## Updating
+
+Read the [release notes](https://github.com/Kleinrotti/hass-senertec/releases) before you update. Restart Home Assistant afterwards.
+
+## Removal
+
+1. Go to **Settings > Devices & services**, open the Senertec integration and delete its entry.
+2. Go to **Settings > Marketplace** and open `Senertec Energy System`.
+3. Open the three dots menu and select **Uninstall**. On Home Assistant 2026.10 or older, remove it in HACS instead and restart Home Assistant.
+4. If you created an override file, delete the folder `/config/senertec`.
